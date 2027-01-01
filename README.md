@@ -1,39 +1,45 @@
-# Ansible VM Inventory
+# ansible
 
-An Ansible playbook that collects system information from Linux hosts and appends it to a CSV file.
+One playbook, `playbooks/vm_info_to_csv.yml`, that I wrote to pull basic specs off a bunch of Linux VMs without logging into each one. It records the hostname, IP, CPU count and RAM of every host in the inventory.
 
-## What it collects
+## Running it
 
-[playbooks/vm_info_to_csv.yml](playbooks/vm_info_to_csv.yml) runs against all hosts in the inventory and gathers:
-
-- Inventory hostname
-- Default IPv4 address
-- Number of CPUs, using `nproc`
-- RAM in MB, using Ansible facts
-
-It also runs `free -h`, but the value returned by that command is not written to the CSV.
-
-## Run
-
-Install Ansible on the control machine and provide an inventory of Linux hosts that Ansible can reach. For example, create `inventory.ini` with your own hosts:
+There's no inventory in the repo, so make one:
 
 ```ini
+# inventory.ini
 [linux]
 vm-01 ansible_host=<NODE_IP> ansible_user=<SSH_USER>
+vm-02 ansible_host=<NODE_IP> ansible_user=<SSH_USER>
 ```
-
-Then run:
 
 ```bash
 ansible-playbook -i inventory.ini playbooks/vm_info_to_csv.yml
 ```
 
-## Output
+## Where the output goes
 
-Each host gets its own record appended to `/tmp/vmpwc.csv` **on that host**. The playbook does not create a combined file on the control machine, and it does not write a CSV header.
-
-The fields are written in this order:
+Each host appends one line to `/tmp/vmpwc.csv` **on itself**, not on the machine you run Ansible from. There's no header row. A line looks like:
 
 ```text
-<inventory-hostname>,<ipv4-address>,<cpu-count>,<ram-mb>
+vm-01,192.0.2.10,4,7.62
 ```
+
+To get everything in one place I usually just collect the files afterwards:
+
+```bash
+ansible -i inventory.ini linux -m fetch -a "src=/tmp/vmpwc.csv dest=out/ flat=no"
+```
+
+## Notes
+
+- The last column is RAM in **GB**, even though the fact it comes from is `ansible_memory_mb`. It gets divided by 1024.
+- `free -h` runs but its output isn't used anywhere. The RAM value comes from Ansible facts.
+- The file name says `vmpwc` but only hostname, IP, CPU and RAM are written.
+- Running the playbook again appends another line per host, it doesn't replace the old one.
+- `lineinfile` matches the whole line, so if a host's values haven't changed, a second run won't add a duplicate. If anything changed, you get a new line.
+
+## TODO
+
+- Write a single CSV on the control node with a header.
+- Drop the unused `free -h` task.
