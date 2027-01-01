@@ -26,3 +26,18 @@ jobs:
 
       - name: Syntax check
         run: ansible-playbook -i localhost, playbooks/vm_info_to_csv.yml --syntax-check
+
+  csv-output:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ansible
+        run: pip install ansible-core
+
+      - name: Run the playbook on localhost and check the CSV
+        run: bash tests/check_csv_output.sh
