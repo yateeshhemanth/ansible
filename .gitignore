@@ -1,0 +1,7 @@
+*.retry
+.venv/
+__pycache__/
+
+# local inventories, keep real hosts out of git
+inventory.ini
+inventory/
