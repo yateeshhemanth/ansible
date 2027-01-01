@@ -31,6 +31,14 @@ To get everything in one place I usually just collect the files afterwards:
 ansible -i inventory.ini linux -m fetch -a "src=/tmp/vmpwc.csv dest=out/ flat=no"
 ```
 
+## Tests
+
+```bash
+bash tests/check_csv_output.sh
+```
+
+This runs the playbook twice against localhost and checks that `/tmp/vmpwc.csv` has one line with four columns (hostname, IP, vCPU, RAM) and no header, and that the second run doesn't add a duplicate line. CI runs the same script.
+
 ## Notes
 
 - The last column is RAM in **GB**, even though the fact it comes from is `ansible_memory_mb`. It gets divided by 1024.
